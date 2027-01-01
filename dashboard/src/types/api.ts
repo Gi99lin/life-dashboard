@@ -5,6 +5,10 @@ export interface SleepPhases {
   light?: number;
   rem?: number;
   awake?: number;
+  deep_h?: number;
+  light_h?: number;
+  rem_h?: number;
+  awake_h?: number;
 }
 
 export interface GarminActivity {
@@ -76,7 +80,7 @@ export interface CorrelationPair {
 
 export interface CorrelationsMeta {
   labels: string[];
-  matrix: number[][];
+  matrix: Array<Array<number | null>>;
   strongest?: CorrelationPair[];
 }
 

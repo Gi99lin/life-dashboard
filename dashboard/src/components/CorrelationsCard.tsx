@@ -5,6 +5,8 @@ import { computeReadinessDrivers } from '../lib/metrics';
 const HINTS: Record<string, string> = {
   'Сон|Наст': 'лучше сон — выше настроение',
   'Сон|Энер': 'больше сна — больше энергии',
+  'Сон|BB': 'лучше сон — выше body battery',
+  'Сон|Шаг': 'активные дни связаны со сном',
   'Стр|Энер': 'стресс снижает энергию',
   'Стр|Наст': 'стресс давит на настроение',
   'Стр|BB': 'стресс тратит body battery',
@@ -17,8 +19,9 @@ function fmtR(r: number): string {
   return `${sign}${Math.abs(r).toFixed(2).replace(/^0/, '')}`;
 }
 
-function cellBg(r: number, isDiag: boolean): string {
+function cellBg(r: number | null | undefined, isDiag: boolean): string {
   if (isDiag) return 'var(--surface-active)';
+  if (typeof r !== 'number' || !Number.isFinite(r)) return 'var(--surface-raised)';
   const alpha = Math.round(Math.min(0.45, Math.abs(r) * 0.5) * 100);
   if (r >= 0) return `color-mix(in oklab, var(--accent) ${alpha}%, var(--surface-raised))`;
   return `color-mix(in oklab, var(--red) ${alpha}%, var(--surface-raised))`;
@@ -49,6 +52,9 @@ export function CorrelationsCard({ data }: CorrelationsCardProps) {
   }
 
   const size = corr.labels.length;
+  const strongest = (corr.strongest || []).filter(
+    (pair) => pair && typeof pair.r === 'number' && Number.isFinite(pair.r),
+  );
 
   return (
     <article className="card">
@@ -74,22 +80,29 @@ export function CorrelationsCard({ data }: CorrelationsCardProps) {
           {corr.matrix.map((row, i) => (
             <div key={`row-${corr.labels[i]}`} style={{ display: 'contents' }}>
               <span className="hm-row-label">{corr.labels[i]}</span>
-              {row.map((val, j) => {
+              {(Array.isArray(row) ? row : []).map((val, j) => {
                 const isDiag = i === j;
                 const a = corr.labels[i];
                 const b = corr.labels[j];
+                const hasVal = typeof val === 'number' && Number.isFinite(val);
+                const interactive = !isDiag && hasVal;
                 return (
                   <button
                     key={`${i}-${j}`}
                     type="button"
                     className="hm-cell"
-                    style={{ background: cellBg(val, isDiag) }}
-                    aria-label={`${a} и ${b}: ${val.toFixed(2)}`}
-                    onMouseEnter={() => !isDiag && setSelectedCell({ a, b, r: val })}
-                    onFocus={() => !isDiag && setSelectedCell({ a, b, r: val })}
-                    onClick={() => !isDiag && setSelectedCell({ a, b, r: val })}
+                    style={{
+                      background: cellBg(val, isDiag),
+                      color: hasVal ? 'var(--fg)' : 'var(--fg-subtle)',
+                      cursor: interactive ? 'pointer' : 'default',
+                    }}
+                    disabled={!interactive}
+                    aria-label={hasVal ? `${a} и ${b}: ${val.toFixed(2)}` : `${a} и ${b}: нет данных`}
+                    onMouseEnter={() => interactive && setSelectedCell({ a, b, r: val })}
+                    onFocus={() => interactive && setSelectedCell({ a, b, r: val })}
+                    onClick={() => interactive && setSelectedCell({ a, b, r: val })}
                   >
-                    {isDiag ? '·' : val.toFixed(1)}
+                    {isDiag ? '·' : hasVal ? val.toFixed(1) : '—'}
                   </button>
                 );
               })}
@@ -107,9 +120,9 @@ export function CorrelationsCard({ data }: CorrelationsCardProps) {
             : 'Наведи на ячейку, чтобы увидеть связь.'}
         </div>
 
-        {corr.strongest && corr.strongest.length > 0 && (
+        {strongest.length > 0 && (
           <div className="corr-pairs">
-            {corr.strongest.slice(0, 4).map((pair) => (
+            {strongest.slice(0, 4).map((pair) => (
               <div key={`${pair.a}-${pair.b}`} className="corr-pair">
                 <span className={`corr-r ${pair.r >= 0 ? 'corr-r--pos' : 'corr-r--neg'}`}>
                   {pair.r > 0 ? '+' : ''}

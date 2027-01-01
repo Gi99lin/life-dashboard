@@ -126,4 +126,67 @@ describe('Life Dashboard v3 App', () => {
       expect(forbidden.test(text)).toBe(false);
     }
   });
+
+  it('renders Overview cleanly with live-prod-shaped payload containing null correlation cells and *_h sleep phases', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const makeRes = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
+        if (url === '/api/auth-check') return makeRes({ ok: true });
+        if (url === '/api/sync' || url === '/api/metrics') {
+          return makeRes({
+            days: {
+              '2027-01-01': {
+                date: '2027-01-01',
+                weekday: 'Пт',
+                week_iso: '2027-W53',
+                garmin: {
+                  steps: 5040,
+                  resting_hr: 58,
+                  stress_avg: 61,
+                  body_battery_max: 11,
+                  sleep_hours: 5.38,
+                  sleep_score: 42,
+                  sleep_phases: { deep_h: 1.13, light_h: 3.9, rem_h: 0.35, awake_h: 0.17 },
+                  spo2_avg: 93,
+                  weight_kg: 81.9,
+                },
+              },
+            },
+            meta: {
+              correlations: {
+                labels: ['Сон', 'Наст', 'Стр', 'Код', 'Шаг', 'BB'],
+                matrix: [
+                  [1, null, -0.28, null, 0.37, 0.46],
+                  [null, 1, null, null, null, null],
+                  [-0.28, null, 1, null, 0.01, -0.63],
+                  [null, null, null, 1, null, null],
+                  [0.37, null, 0.01, null, 1, 0.08],
+                  [0.46, null, -0.63, null, 0.08, 1],
+                ],
+                strongest: [
+                  { a: 'Стр', b: 'BB', r: -0.63 },
+                  { a: 'Сон', b: 'BB', r: 0.46 },
+                ],
+              },
+              sport_auto: { current_week_iso: '2027-W53', weight_7d_avg: 81.9 },
+            },
+          });
+        }
+        if (url === '/api/forecast') return makeRes(buildMockForecast());
+        if (url.startsWith('/api/infra/contours')) return makeRes(buildMockContours(60));
+        return makeRes({});
+      }),
+    );
+
+    window.location.hash = '#overview';
+    render(<App />);
+
+    expect(await screen.findByText('Спорт 2027')).toBeInTheDocument();
+    expect(screen.getByText('Тело')).toBeInTheDocument();
+    expect(screen.getByText('5.4')).toBeInTheDocument();
+    expect(screen.getByText('Корреляции')).toBeInTheDocument();
+    expect(screen.getByLabelText('Фазы сна')).toBeInTheDocument();
+  });
 });

@@ -87,7 +87,15 @@ export function DomainsRow({ data }: DomainsRowProps) {
   const github = last?.github;
 
   const phases = garmin.sleep_phases || {};
-  const phaseTotal = (phases.deep || 0) + (phases.light || 0) + (phases.rem || 0) + (phases.awake || 0);
+  const deep = phases.deep_h ?? phases.deep ?? 0;
+  const light = phases.light_h ?? phases.light ?? 0;
+  const rem = phases.rem_h ?? phases.rem ?? 0;
+  const awake = phases.awake_h ?? phases.awake ?? 0;
+  const phaseTotal = deep + light + rem + awake;
+  const sleepHoursDisplay =
+    typeof garmin.sleep_hours === 'number' && Number.isFinite(garmin.sleep_hours)
+      ? +garmin.sleep_hours.toFixed(1)
+      : '—';
   const hrRange = rangeOf(days, (d) => d.garmin?.resting_hr);
   const spo2Range = rangeOf(days, (d) => d.garmin?.spo2_avg);
   const bbRange = rangeOf(days, (d) => d.garmin?.body_battery_max);
@@ -114,7 +122,7 @@ export function DomainsRow({ data }: DomainsRowProps) {
         </div>
         <div className="domain-primary">
           <span className="domain-num num" style={{ color: 'var(--aqua)' }}>
-            {garmin.sleep_hours ?? '—'}
+            {sleepHoursDisplay}
           </span>
           <span className="domain-unit">ч сна</span>
         </div>
@@ -122,10 +130,10 @@ export function DomainsRow({ data }: DomainsRowProps) {
         {phaseTotal > 0 && (
           <>
             <div className="stage-bar" aria-label="Фазы сна">
-              {phases.deep ? <span style={{ flex: phases.deep, background: '#3b5566' }} /> : null}
-              {phases.light ? <span style={{ flex: phases.light, background: 'var(--aqua)' }} /> : null}
-              {phases.rem ? <span style={{ flex: phases.rem, background: 'var(--blue)' }} /> : null}
-              {phases.awake ? <span style={{ flex: phases.awake, background: 'var(--red)' }} /> : null}
+              {deep ? <span style={{ flex: deep, background: '#3b5566' }} /> : null}
+              {light ? <span style={{ flex: light, background: 'var(--aqua)' }} /> : null}
+              {rem ? <span style={{ flex: rem, background: 'var(--blue)' }} /> : null}
+              {awake ? <span style={{ flex: awake, background: 'var(--red)' }} /> : null}
             </div>
             <div className="stage-legend">
               <span><i style={{ background: '#3b5566' }} />Глубокий</span>

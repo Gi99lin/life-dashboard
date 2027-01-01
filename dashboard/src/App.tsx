@@ -16,6 +16,7 @@ import { Topbar } from './components/Topbar';
 import { RemoteView } from './components/RemoteView';
 import { OverviewView } from './components/OverviewView';
 import { InfraView } from './components/InfraView';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 function parseHashTab(): TabId {
   const hash = window.location.hash.replace('#', '').toLowerCase();
@@ -177,23 +178,27 @@ export function App() {
       {remoteMounted && <RemoteView active={activeTab === 'remote'} />}
 
       {activeTab === 'overview' && (
-        <OverviewView
-          data={metrics}
-          nowPulse={nowPulse}
-          infraPulse={infraPulse}
-          onSportUpdated={handleSportUpdated}
-          onOpenInfra={() => selectTab('infra')}
-        />
+        <ErrorBoundary section="Обзор">
+          <OverviewView
+            data={metrics}
+            nowPulse={nowPulse}
+            infraPulse={infraPulse}
+            onSportUpdated={handleSportUpdated}
+            onOpenInfra={() => selectTab('infra')}
+          />
+        </ErrorBoundary>
       )}
 
       {activeTab === 'infra' && (
-        <InfraView
-          data={infraData}
-          minutes={infraMinutes}
-          loading={infraLoading}
-          onChangeMinutes={handleChangeMinutes}
-          onRefresh={() => loadInfra(infraMinutes)}
-        />
+        <ErrorBoundary section="Инфраструктура">
+          <InfraView
+            data={infraData}
+            minutes={infraMinutes}
+            loading={infraLoading}
+            onChangeMinutes={handleChangeMinutes}
+            onRefresh={() => loadInfra(infraMinutes)}
+          />
+        </ErrorBoundary>
       )}
     </div>
   );

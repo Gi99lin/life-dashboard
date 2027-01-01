@@ -18,11 +18,12 @@ interface TopbarProps {
 }
 
 function getNextHours(forecast: ForecastPayload) {
+  const hourly = Array.isArray(forecast.hourly) ? forecast.hourly : [];
   const now = new Date();
   const currentHourKey = `${now.toISOString().slice(0, 13)}:00`;
-  let idx = forecast.hourly.findIndex((h) => h.time === currentHourKey);
+  let idx = hourly.findIndex((h) => h.time === currentHourKey);
   if (idx < 0) idx = 0;
-  return forecast.hourly.slice(idx, idx + 8);
+  return hourly.slice(idx, idx + 8);
 }
 
 export function Topbar({ activeTab, syncStatus, forecast, onSelectTab }: TopbarProps) {
@@ -116,19 +117,19 @@ export function Topbar({ activeTab, syncStatus, forecast, onSelectTab }: TopbarP
               <div className="wp-stats">
                 <div className="wp-stat">
                   <span>Ощущается</span>
-                  <strong>{Math.round(forecast.current.feels_like)}°</strong>
+                  <strong>{forecast.current?.feels_like != null ? `${Math.round(forecast.current.feels_like)}°` : '—'}</strong>
                 </div>
                 <div className="wp-stat">
                   <span>Влажность</span>
-                  <strong>{Math.round(forecast.current.humidity)}%</strong>
+                  <strong>{forecast.current?.humidity != null ? `${Math.round(forecast.current.humidity)}%` : '—'}</strong>
                 </div>
                 <div className="wp-stat">
                   <span>Ветер</span>
-                  <strong>{forecast.current.wind} км/ч</strong>
+                  <strong>{forecast.current?.wind != null ? `${forecast.current.wind} км/ч` : '—'}</strong>
                 </div>
                 <div className="wp-stat">
                   <span>Давление</span>
-                  <strong>{Math.round(forecast.current.pressure)} гПа</strong>
+                  <strong>{forecast.current?.pressure != null ? `${Math.round(forecast.current.pressure)} гПа` : '—'}</strong>
                 </div>
                 {today?.sunrise && (
                   <div className="wp-stat">

@@ -3,7 +3,9 @@ import type { DayEntry, GarminActivity, MetricsPayload, SportCheckin, SportMiles
 export function getDays(data: MetricsPayload | null | undefined, lastN?: number): DayEntry[] {
   const map = data?.days;
   if (!map) return [];
-  const sorted = Object.values(map).sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = Object.values(map)
+    .filter((d): d is DayEntry => Boolean(d && typeof d.date === 'string'))
+    .sort((a, b) => a.date.localeCompare(b.date));
   return lastN ? sorted.slice(-lastN) : sorted;
 }
 
