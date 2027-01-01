@@ -5138,3 +5138,319 @@ body.app-mode .app-iframe-tab {
   opacity: 0.75;
   text-align: center;
 }
+
+/* ---- Sport 2027 Panel ---- */
+.sport-panel {
+  margin-top: var(--gap);
+}
+
+.sport-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sport-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sport-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sport-title {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--fg);
+}
+
+.sport-src {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sport-frozen,
+.sport-penalty {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.sport-frozen {
+  color: var(--blue);
+  background: color-mix(in oklch, var(--blue) 14%, transparent);
+  border: 1px solid color-mix(in oklch, var(--blue) 35%, transparent);
+}
+
+.sport-penalty {
+  color: var(--red);
+  background: color-mix(in oklch, var(--red) 14%, transparent);
+  border: 1px solid color-mix(in oklch, var(--red) 35%, transparent);
+}
+
+.sport-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sport-streak {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--green);
+  background: color-mix(in oklch, var(--green) 12%, transparent);
+  border: 1px solid color-mix(in oklch, var(--green) 30%, transparent);
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+
+.sport-checkin-btn,
+.sport-btn-ghost,
+.sport-btn-save {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  cursor: pointer;
+  border: 1px solid var(--card-border);
+  background: var(--bg1);
+  color: var(--fg);
+}
+
+.sport-checkin-btn:hover,
+.sport-btn-ghost:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.sport-btn-save {
+  background: color-mix(in oklch, var(--green) 18%, var(--bg1));
+  border-color: color-mix(in oklch, var(--green) 45%, transparent);
+  color: var(--green);
+}
+
+.sport-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sport-lane {
+  background: var(--bg1);
+  border: 1px solid var(--hair);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sport-lane-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.sport-lane-name {
+  font-size: 0.75rem;
+  color: var(--fg-dim);
+}
+
+.sport-lane-count {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.sport-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sport-slot {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  min-width: 44px;
+  text-align: center;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px dashed var(--card-border);
+  color: var(--fg-muted);
+  background: var(--bg0);
+}
+
+.sport-slot.done.home {
+  border-style: solid;
+  border-color: color-mix(in oklch, var(--green) 55%, transparent);
+  background: color-mix(in oklch, var(--green) 18%, transparent);
+  color: var(--green);
+}
+
+.sport-slot.done.kart {
+  border-style: solid;
+  border-color: color-mix(in oklch, var(--aqua) 55%, transparent);
+  background: color-mix(in oklch, var(--aqua) 18%, transparent);
+  color: var(--aqua);
+}
+
+.sport-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sport-metric {
+  background: var(--bg1);
+  border: 1px solid var(--hair);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sm-lbl {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sm-val {
+  font-family: var(--mono);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.sm-sub {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  color: var(--fg-muted);
+}
+
+.sm-sub.good {
+  color: var(--green);
+}
+
+.sm-sub.warn {
+  color: var(--yellow);
+}
+
+.sport-reward {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sport-reward-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.72rem;
+  color: var(--fg-dim);
+}
+
+.sport-reward-head b {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.sport-reward-val {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--green);
+}
+
+.sport-reward-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bg2);
+  overflow: hidden;
+}
+
+.sport-reward-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--green), var(--aqua));
+  transition: width 240ms var(--ease-out);
+}
+
+.sport-form {
+  border-top: 1px solid var(--hair);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sport-form[hidden] {
+  display: none;
+}
+
+.sport-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.sport-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  color: var(--fg-muted);
+}
+
+.sport-form-grid input {
+  background: var(--bg0);
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  padding: 5px 8px;
+}
+
+.sport-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.sport-form-status {
+  margin-right: auto;
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  color: var(--fg-muted);
+}
+
+@media (max-width: 780px) {
+  .sport-grid {
+    grid-template-columns: 1fr;
+  }
+  .sport-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

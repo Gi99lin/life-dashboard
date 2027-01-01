@@ -134,6 +134,17 @@ export function buildMetrics() {
           spo2_low: Math.round(r(88, 93)),
           calories_active: calActive,
           calories_total: calBase + calActive,
+          weight_kg: +(82.5 + i * 0.02 + Math.sin(i / 5) * 0.3).toFixed(1),
+          activities: (() => {
+            const list = [];
+            if (wd === 1 || wd === 4) {
+              list.push({ name: 'Силовая дома', type: 'strength_training', category: 'home_strength', duration_min: 38, avg_hr: 122 });
+            }
+            if (wd === 3 || wd === 6) {
+              list.push({ name: 'Картинг тренировка', type: 'other', category: 'karting', duration_min: 95, avg_hr: 156 });
+            }
+            return list;
+          })(),
         };
       })(),
       git: {
@@ -220,6 +231,34 @@ export function buildMetrics() {
         generated_at: new Date().toISOString(),
       },
       now: { activity: 'Код', project: 'omniroute', focus_min: 41, source: 'WakaTime' },
+      sport_state: {
+        targets: {
+          home_per_week: 2,
+          karting_per_week: 2,
+          penalty_rub: 2000,
+          penalty_fund: 'Фонд подарков',
+        },
+        milestones: [
+          { weeks: 4, label: 'Гоночные перчатки + подшлемник' },
+          { weeks: 8, label: 'Защита рёбер' },
+          { weeks: 12, label: 'Свой шлем / блок с тренером' },
+        ],
+        checkins: [
+          {
+            date: dateKey(today),
+            waist_cm: 91,
+            pullups: 6,
+            dips_or_pushups: 15,
+            leg_raises: 12,
+            best_lap_s: 34.82,
+            lap_delta_s: 1.4,
+            track: 'Маяк',
+          },
+        ],
+        penalties: [],
+        frozen_weeks: [],
+        manual_weigh_ins: [],
+      },
     },
   };
 }

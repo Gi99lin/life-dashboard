@@ -16,6 +16,7 @@ import { renderLiveSchedule } from './components/LiveSchedule.js';
 import { renderHero } from './components/Hero.js';
 import { renderLiveStrip, updateLiveNow } from './components/LiveStrip.js';
 import { renderDomains } from './components/Domains.js';
+import { renderSportPanel } from './components/SportPanel.js';
 import { renderCorrelationPanel } from './components/CorrelationPanel.js';
 import { renderOverviewTrends } from './components/OverviewTrends.js';
 import { renderFindings } from './components/Findings.js';
@@ -111,6 +112,7 @@ async function init() {
   renderHero(document.getElementById('hero'), data);
   renderLiveStrip(document.getElementById('liveStrip'), data, scheduleData);
   renderDomains(document.getElementById('domains'), data);
+  renderSportPanel(document.getElementById('sportPanel'), data);
   renderCorrelationPanel(document.getElementById('corrPanel'), data);
   renderOverviewTrends(document.getElementById('trendsPanel'), data);
 

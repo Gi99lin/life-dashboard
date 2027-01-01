@@ -35,6 +35,95 @@ def init_garmin(email: str = None, password: str = None, token_dir: str = None):
     return client
 
 
+def _parse_weight_kg(raw_weight) -> Optional[float]:
+    """Normalize Garmin weight values (grams or kilograms) into rounded kg."""
+    if raw_weight is None:
+        return None
+    try:
+        val = float(raw_weight)
+    except (TypeError, ValueError):
+        return None
+    if val <= 0:
+        return None
+    if val > 500:
+        val = val / 1000.0
+    return round(val, 2)
+
+
+def classify_activity(activity: dict) -> str:
+    """Classify a Garmin activity into karting, home_strength, or other."""
+    name = str(activity.get('activityName') or activity.get('name') or '').lower()
+    raw_type = activity.get('activityType')
+    if isinstance(raw_type, dict):
+        type_key = str(raw_type.get('typeKey') or '').lower()
+    else:
+        type_key = str(raw_type or activity.get('type') or '').lower()
+
+    kart_tokens = ('kart', 'карт', 'motorsport', 'racing', 'автоспорт', 'auto_racing')
+    if any(tok in name or tok in type_key for tok in kart_tokens):
+        return 'karting'
+
+    home_types = {
+        'strength_training',
+        'fitness_equipment',
+        'hiit',
+        'pilates',
+        'calisthenics',
+        'indoor_cardio',
+    }
+    home_tokens = ('силов', 'дома', 'турник', 'база', 'офп', 'strength', 'home')
+    if type_key in home_types or any(tok in name or tok in type_key for tok in home_tokens):
+        return 'home_strength'
+
+    return 'other'
+
+
+def _normalize_activity(activity: dict) -> dict:
+    raw_type = activity.get('activityType')
+    type_key = raw_type.get('typeKey') if isinstance(raw_type, dict) else raw_type
+    duration_s = activity.get('duration')
+    item = {
+        'id': activity.get('activityId'),
+        'name': activity.get('activityName'),
+        'type': type_key,
+        'category': classify_activity(activity),
+        'duration_min': round(float(duration_s) / 60.0, 1) if duration_s is not None else None,
+        'avg_hr': activity.get('averageHR'),
+        'max_hr': activity.get('maxHR'),
+        'calories': activity.get('calories'),
+    }
+    return {k: v for k, v in item.items() if v is not None}
+
+
+def _extract_weight_metrics(payload) -> dict:
+    """Extract weight_kg and body_fat_pct from Garmin weigh-in/body-comp payloads."""
+    if not isinstance(payload, dict):
+        return {}
+
+    entry = None
+    weight_list = payload.get('dateWeightList')
+    if isinstance(weight_list, list) and weight_list:
+        entry = weight_list[-1]
+    if not isinstance(entry, dict):
+        avg = payload.get('totalAverage')
+        if isinstance(avg, dict):
+            entry = avg
+    if not isinstance(entry, dict):
+        entry = payload
+
+    out = {}
+    weight_kg = _parse_weight_kg(entry.get('weight'))
+    if weight_kg is not None:
+        out['weight_kg'] = weight_kg
+    body_fat = entry.get('bodyFat')
+    if body_fat is not None:
+        try:
+            out['body_fat_pct'] = round(float(body_fat), 1)
+        except (TypeError, ValueError):
+            pass
+    return out
+
+
 def fetch_garmin_day(client, date_str: str) -> Optional[dict]:
     """
     Fetch all relevant health metrics for a single day.
@@ -102,6 +191,33 @@ def fetch_garmin_day(client, date_str: str) -> Optional[dict]:
             result['min_hr'] = hr.get('minHeartRate')
     except Exception as e:
         print(f"  HR error for {date_str}: {e}")
+
+    # 5. Activities (workouts, karting, etc.)
+    try:
+        raw_activities = client.get_activities_by_date(date_str, date_str)
+        if isinstance(raw_activities, list) and raw_activities:
+            normalized = [_normalize_activity(a) for a in raw_activities if isinstance(a, dict)]
+            if normalized:
+                result['activities'] = normalized
+    except Exception as e:
+        print(f"  Activities error for {date_str}: {e}")
+
+    # 6. Weigh-ins / Body composition (Xiaomi S400 -> Garmin Connect bridge)
+    try:
+        weight_data = {}
+        try:
+            weigh_ins = client.get_daily_weigh_ins(date_str)
+            weight_data = _extract_weight_metrics(weigh_ins)
+        except Exception:
+            weight_data = {}
+
+        if not weight_data:
+            body_comp = client.get_body_composition(date_str)
+            weight_data = _extract_weight_metrics(body_comp)
+
+        result.update(weight_data)
+    except Exception as e:
+        print(f"  Weight error for {date_str}: {e}")
 
     # Clean up None values
     result = {k: v for k, v in result.items() if v is not None}

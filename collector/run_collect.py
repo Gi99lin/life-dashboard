@@ -79,10 +79,10 @@ def collect_garmin(metrics, dates):
 def collect_weather(metrics, dates):
     """Fetch weather for given dates."""
     try:
-        from sources.weather_source import fetch_weather_range
+        from sources.weather_source import DEFAULT_LAT, DEFAULT_LON, fetch_weather_range
 
-        lat = float(os.environ.get('WEATHER_LAT', '55.7558'))
-        lon = float(os.environ.get('WEATHER_LON', '37.6173'))
+        lat = float(os.environ.get('WEATHER_LAT', str(DEFAULT_LAT)))
+        lon = float(os.environ.get('WEATHER_LON', str(DEFAULT_LON)))
 
         start = min(dates)
         end = max(dates)
@@ -340,6 +340,97 @@ def attach_derived_metrics(metrics):
     meta['correlations'] = build_correlations(ordered[-30:])
 
 
+def attach_sport_summary(metrics, today=None):
+    """Aggregate weekly sport counts, green streak, and 7-day weight delta into meta.sport_auto."""
+    days = metrics.get('days') or {}
+    sorted_dates = sorted(days.keys())
+    if not sorted_dates:
+        return
+
+    today_str = today or sorted_dates[-1]
+    today_dt = datetime.strptime(today_str, '%Y-%m-%d')
+    current_week_iso = today_dt.strftime('%Y-W%V')
+
+    weeks = {}
+    weight_entries = []
+
+    for date_str in sorted_dates:
+        day = days[date_str] or {}
+        dt = datetime.strptime(date_str, '%Y-%m-%d')
+        week_iso = day.get('week_iso') or dt.strftime('%Y-W%V')
+        weekday = day.get('weekday') or WEEKDAYS_RU[dt.weekday()]
+        bucket = weeks.setdefault(week_iso, {
+            'home_done': 0,
+            'home_days': [],
+            'karting_done': 0,
+            'karting_days': [],
+        })
+
+        garmin = day.get('garmin') or {}
+        activities = garmin.get('activities') or []
+        for act in activities:
+            if not isinstance(act, dict):
+                continue
+            cat = act.get('category')
+            if cat == 'home_strength':
+                bucket['home_done'] += 1
+                if weekday not in bucket['home_days']:
+                    bucket['home_days'].append(weekday)
+            elif cat == 'karting':
+                bucket['karting_done'] += 1
+                if weekday not in bucket['karting_days']:
+                    bucket['karting_days'].append(weekday)
+
+        weight = garmin.get('weight_kg')
+        if weight is not None:
+            try:
+                weight_entries.append((date_str, float(weight)))
+            except (TypeError, ValueError):
+                pass
+
+    cur = weeks.get(current_week_iso, {
+        'home_done': 0,
+        'home_days': [],
+        'karting_done': 0,
+        'karting_days': [],
+    })
+
+    # Green streak: consecutive weeks with home_done >= 2 ending at current week
+    # (or previous week if current week is still in progress).
+    ordered_weeks = sorted(w for w in weeks.keys() if w <= current_week_iso)
+    green_streak = 0
+    for idx in range(len(ordered_weeks) - 1, -1, -1):
+        w = ordered_weeks[idx]
+        if weeks[w]['home_done'] >= 2:
+            green_streak += 1
+        elif w == current_week_iso and idx == len(ordered_weeks) - 1:
+            # Active week not yet failed; keep checking completed weeks.
+            continue
+        else:
+            break
+
+    weight_7d_avg = None
+    weight_delta_7d = None
+    if weight_entries:
+        recent_vals = [w for _, w in weight_entries[-7:]]
+        weight_7d_avg = round(sum(recent_vals) / len(recent_vals), 2)
+        prev_vals = [w for _, w in weight_entries[-14:-7]]
+        if prev_vals:
+            prev_avg = sum(prev_vals) / len(prev_vals)
+            weight_delta_7d = round(weight_7d_avg - prev_avg, 2)
+
+    metrics.setdefault('meta', {})['sport_auto'] = {
+        'current_week_iso': current_week_iso,
+        'home_done': cur['home_done'],
+        'home_days': cur['home_days'],
+        'karting_done': cur['karting_done'],
+        'karting_days': cur['karting_days'],
+        'green_streak': green_streak,
+        'weight_7d_avg': weight_7d_avg,
+        'weight_delta_7d': weight_delta_7d,
+    }
+
+
 def attach_findings(metrics):
     """Attach cached statistical findings for the Analytics lab."""
     days = metrics.setdefault('days', {})
@@ -372,6 +463,7 @@ def main():
     attach_github_streaks(metrics)
 
     attach_derived_metrics(metrics)
+    attach_sport_summary(metrics, today)
     attach_findings(metrics)
     attach_ai_brief(metrics)
     attach_now_meta(metrics, today)

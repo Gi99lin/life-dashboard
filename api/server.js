@@ -19,6 +19,7 @@ import crypto from 'crypto';
 import { buildMessages, fallbackAnswer, parseBoardDirective, selectPeriodDays, sourcesFor } from './analyze.js';
 import { collectTopology, emptyTopology } from './infraTopology.js';
 import { buildCachedNowPulse, fetchWakatimeNow, nowPulseIntervalMs } from './nowPulse.js';
+import { applySportUpdate, loadSportState, saveSportState } from './sportState.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -399,6 +400,7 @@ app.get('/api/infra/topology', async (req, res) => {
 // ---- Config ----
 const VAULT_PATH = process.env.VAULT_PATH || '/Users/ivanakimkin/Documents/1';
 const METRICS_PATH = process.env.METRICS_PATH || join(__dirname, '..', 'data', 'metrics.json');
+const SPORT_STATE_PATH = process.env.SPORT_STATE_PATH || join(dirname(METRICS_PATH), 'sport_state.json');
 
 // ---- Helpers ----
 
@@ -845,8 +847,8 @@ app.post('/api/entry', (req, res) => {
  */
 app.get('/api/forecast', async (req, res) => {
   try {
-    const lat = 55.7558;
-    const lon = 37.6173;
+    const lat = 43.25249;
+    const lon = 76.91150;
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,weathercode,precipitation_sum,sunrise,sunset&hourly=temperature_2m,weathercode&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,surface_pressure&timezone=auto&forecast_days=7`;
 
     const response = await fetch(url, weatherDispatcher ? { dispatcher: weatherDispatcher } : undefined);
@@ -913,6 +915,27 @@ app.get('/api/forecast', async (req, res) => {
   }
 });
 
+app.get('/api/sport', (req, res) => {
+  try {
+    res.json(loadSportState(SPORT_STATE_PATH));
+  } catch (err) {
+    console.error('GET sport error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/sport', (req, res) => {
+  try {
+    const current = loadSportState(SPORT_STATE_PATH);
+    const state = applySportUpdate(current, req.body || {});
+    saveSportState(SPORT_STATE_PATH, state);
+    res.json({ ok: true, state });
+  } catch (err) {
+    console.error('POST sport error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 /**
  * GET /api/sync
  * Reads recent Obsidian daily notes and updates metrics.json.
@@ -922,6 +945,7 @@ app.get('/api/sync', (req, res) => {
   try {
     const days = parseInt(req.query.days) || 14;
     const metrics = syncFromVault(days);
+    metrics.meta = { ...(metrics.meta || {}), sport_state: loadSportState(SPORT_STATE_PATH) };
     res.json(metrics);
   } catch (err) {
     console.error('Sync error:', err);
@@ -935,7 +959,9 @@ app.get('/api/sync', (req, res) => {
  */
 app.get('/api/metrics', (req, res) => {
   try {
-    res.json(loadMetrics());
+    const metrics = loadMetrics();
+    metrics.meta = { ...(metrics.meta || {}), sport_state: loadSportState(SPORT_STATE_PATH) };
+    res.json(metrics);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
