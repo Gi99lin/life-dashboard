@@ -80,6 +80,13 @@ test('clampMinutes normalizes to supported windows', () => {
 test('normalizeContainerName strips slashes, falls back to image basename, and drops IDs/IPs', () => {
   assert.equal(normalizeContainerName({ name: '/life-dashboard-api' }), 'life-dashboard-api');
   assert.equal(normalizeContainerName({ image: 'ghcr.io/gi99lin/life-dashboard-api:latest' }), 'life-dashboard-api');
+  assert.equal(
+    normalizeContainerName({
+      name: 'e6fedbec9569714e6ef617e47c6be8e7819d7f24400760d1e518f7ac79bbf23e',
+      image: 'docker.io/diegosouzapw/omniroute:3.8.54',
+    }),
+    'omniroute',
+  );
   assert.equal(normalizeContainerName({ name: 'abcdef0123456789abcdef0123456789' }), null);
   assert.equal(normalizeContainerName({ name: 'POD' }), null);
   assert.equal(normalizeContainerName({ name: 'svc-10.10.20.10' }), null);

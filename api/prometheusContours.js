@@ -16,8 +16,8 @@ export const PROMQL = {
   ram: '(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100',
   disk: '(1 - (node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"})) * 100',
   uptime: 'time() - node_boot_time_seconds',
-  containerCpu: 'sum by (instance, name) (rate(container_cpu_usage_seconds_total{name!=""}[5m])) * 100',
-  containerRam: 'sum by (instance, name) (container_memory_working_set_bytes{name!=""}) / 1048576',
+  containerCpu: 'sum by (instance, name, image) (rate(container_cpu_usage_seconds_total{name!=""}[5m])) * 100',
+  containerRam: 'sum by (instance, name, image) (container_memory_working_set_bytes{name!=""}) / 1048576',
 };
 
 export function clampMinutes(raw) {
@@ -44,12 +44,16 @@ export function normalizeContainerName(metric) {
   if (!metric || typeof metric !== 'object') return null;
   let raw = typeof metric.name === 'string' ? metric.name.trim().replace(/^\//, '') : '';
 
-  if (!raw && typeof metric.image === 'string') {
-    raw = metric.image
-      .trim()
-      .split('@')[0]
-      .replace(/^.*\//, '')
-      .replace(/:.*$/, '');
+  // Some containerd-backed nodes report the 12-64 hex container ID as `name`;
+  // fall back to the image basename instead of dropping the container.
+  if (!raw || /^[a-f0-9]{12,64}$/i.test(raw)) {
+    raw = typeof metric.image === 'string'
+      ? metric.image
+        .trim()
+        .split('@')[0]
+        .replace(/^.*\//, '')
+        .replace(/:.*$/, '')
+      : '';
   }
 
   if (!raw) return null;
@@ -115,7 +119,7 @@ export function parseContainersMap(cpuPayload, ramPayload, cadvisorTargetMap) {
   const ensureEntry = (contourId, name) => {
     if (!byContour.has(contourId)) byContour.set(contourId, new Map());
     const bucket = byContour.get(contourId);
-    if (!bucket.has(name)) bucket.set(name, { name, cpuPct: 0, ramMb: 0 });
+    if (!bucket.has(name)) bucket.set(name, { name, cpuPct: 0, ramMb: 0, count: 0 });
     return bucket.get(name);
   };
 
@@ -127,7 +131,9 @@ export function parseContainersMap(cpuPayload, ramPayload, cadvisorTargetMap) {
     if (!name) continue;
     const ramMb = Number(item?.value?.[1]);
     if (!Number.isFinite(ramMb) || ramMb < 0) continue;
-    ensureEntry(contourId, name).ramMb = round1(ramMb) ?? 0;
+    const entry = ensureEntry(contourId, name);
+    entry.ramMb = round1(entry.ramMb + ramMb) ?? entry.ramMb;
+    entry.count += 1;
   }
 
   for (const item of cpuPayload?.data?.result || []) {
@@ -138,14 +144,19 @@ export function parseContainersMap(cpuPayload, ramPayload, cadvisorTargetMap) {
     if (!name) continue;
     const cpuPct = Number(item?.value?.[1]);
     if (!Number.isFinite(cpuPct) || cpuPct < 0) continue;
-    ensureEntry(contourId, name).cpuPct = round1(cpuPct) ?? 0;
+    const entry = ensureEntry(contourId, name);
+    entry.cpuPct = round1(entry.cpuPct + cpuPct) ?? entry.cpuPct;
   }
 
   const out = new Map();
   for (const [contourId, bucket] of byContour.entries()) {
-    const list = [...bucket.values()].sort(
-      (a, b) => b.ramMb - a.ramMb || b.cpuPct - a.cpuPct || a.name.localeCompare(b.name),
-    );
+    const list = [...bucket.values()]
+      .map(({ name, cpuPct, ramMb, count }) => ({
+        name: count > 1 ? `${name} ×${count}` : name,
+        cpuPct,
+        ramMb,
+      }))
+      .sort((a, b) => b.ramMb - a.ramMb || b.cpuPct - a.cpuPct || a.name.localeCompare(b.name));
     out.set(contourId, list);
   }
   return out;
