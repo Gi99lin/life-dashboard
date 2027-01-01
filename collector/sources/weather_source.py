@@ -11,9 +11,9 @@ from datetime import datetime, timedelta
 from typing import Dict, Optional
 
 
-# Moscow coordinates by default
-DEFAULT_LAT = 55.7558
-DEFAULT_LON = 37.6173
+# Almaty, Kazakhstan coordinates by default
+DEFAULT_LAT = 43.25249
+DEFAULT_LON = 76.91150
 
 # The host ISP blocks Open-Meteo's IP, so weather requests must go through
 # the same authenticated HTTP proxy the rest of the stack uses for blocked

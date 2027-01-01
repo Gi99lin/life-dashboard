@@ -23,7 +23,7 @@ from typing import Dict, Optional
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from sources.schedule_source import collect_all_schedules, parse_schedule_file
-from sources.weather_source import fetch_weather_range
+from sources.weather_source import DEFAULT_LAT, DEFAULT_LON, fetch_weather_range
 from sources.git_source import collect_git_range
 
 METRICS_PATH = os.environ.get('METRICS_PATH', '/data/metrics.json')
@@ -222,8 +222,8 @@ def main():
     # 3. Weather
     print("🌤  Fetching historical weather...")
     try:
-        lat = float(os.environ.get('WEATHER_LAT', '55.7558'))
-        lon = float(os.environ.get('WEATHER_LON', '37.6173'))
+        lat = float(os.environ.get('WEATHER_LAT', str(DEFAULT_LAT)))
+        lon = float(os.environ.get('WEATHER_LON', str(DEFAULT_LON)))
         weather = fetch_weather_range(start_str, end_str, lat, lon)
         print(f"   Got: {len(weather)} days\n")
     except Exception as e:

@@ -1,0 +1,9 @@
+{
+  "app": "life-dashboard",
+  "ui": true,
+  "base_url": "http://localhost:5173",
+  "start_command": "npm --prefix api start & npm --prefix dashboard run dev -- --host 127.0.0.1 --strictPort",
+  "start_cwd": "",
+  "ready_timeout_ms": 120000,
+  "credentials": []
+}

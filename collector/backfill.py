@@ -22,7 +22,7 @@ from typing import Dict, Optional
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from sources.schedule_source import collect_all_schedules
-from sources.weather_source import fetch_weather_range
+from sources.weather_source import DEFAULT_LAT, DEFAULT_LON, fetch_weather_range
 from sources.git_source import collect_git_range
 
 
@@ -122,7 +122,7 @@ def collect_all_daily_notes(vault_path: str) -> Dict[str, dict]:
 
 
 def backfill(vault_path: str, output_path: str, git_repos: list = None,
-             weather_lat: float = 55.7558, weather_lon: float = 37.6173):
+             weather_lat: float = DEFAULT_LAT, weather_lon: float = DEFAULT_LON):
     """
     Run full backfill: collect all historical data and write metrics.json.
     """
