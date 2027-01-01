@@ -1,0 +1,80 @@
+/* Standalone design tokens for Life Dashboard v3.
+   Cool slate dark surfaces + restrained green accent.
+   Uses color-mix(in oklab, ...) rather than oklch with neutrals. */
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg: oklch(14% 0.014 248);
+  --surface: oklch(17.5% 0.015 248);
+  --surface-raised: oklch(20.5% 0.016 248);
+  --surface-hover: oklch(23% 0.015 248);
+  --surface-active: oklch(26% 0.015 248);
+
+  /* Borders */
+  --border: color-mix(in oklab, white 8%, transparent);
+  --border-subtle: color-mix(in oklab, white 5%, transparent);
+  --border-strong: color-mix(in oklab, white 15%, transparent);
+
+  /* Text */
+  --fg: oklch(95% 0.006 245);
+  --fg-secondary: oklch(78% 0.011 246);
+  --fg-muted: oklch(61% 0.014 246);
+  --fg-subtle: oklch(49% 0.014 246);
+
+  /* Accent & Semantics */
+  --accent: oklch(72% 0.14 150);
+  --accent-soft: color-mix(in oklab, var(--accent) 13%, transparent);
+  --accent-border: color-mix(in oklab, var(--accent) 32%, transparent);
+
+  --aqua: oklch(74% 0.10 180);
+  --blue: oklch(72% 0.09 235);
+  --yellow: oklch(81% 0.12 88);
+  --orange: oklch(74% 0.13 55);
+  --red: oklch(67% 0.16 25);
+  --purple: oklch(72% 0.10 320);
+
+  --aqua-soft: color-mix(in oklab, var(--aqua) 12%, transparent);
+  --blue-soft: color-mix(in oklab, var(--blue) 12%, transparent);
+  --yellow-soft: color-mix(in oklab, var(--yellow) 12%, transparent);
+  --red-soft: color-mix(in oklab, var(--red) 12%, transparent);
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Sizing & Radii */
+  --topbar-h: 48px;
+  --container-max: 1280px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-fast: 140ms var(--ease-out);
+  --t-base: 220ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0ms linear;
+    --t-base: 0ms linear;
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --bg: Canvas;
+    --surface: Canvas;
+    --surface-raised: Canvas;
+    --border: CanvasText;
+    --border-strong: CanvasText;
+    --fg: CanvasText;
+    --fg-secondary: CanvasText;
+    --fg-muted: GrayText;
+    --accent: Highlight;
+  }
+}
